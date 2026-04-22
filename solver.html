@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>8-Puzzle Solver</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Roboto', 'Noto Sans', system-ui, 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(145deg, #1a2a3a 0%, #0f1a24 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+        }
+
+        .puzzle-container {
+            max-width: 1300px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(2px);
+            border-radius: 3rem;
+            padding: 1.5rem;
+            box-shadow: 0 25px 45px rgba(0,0,0,0.3), inset 0 1px 2px rgba(255,255,255,0.1);
+        }
+
+        .main-dashboard {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+        }
+
+        .left-panel {
+            flex: 1.2;
+            min-width: 280px;
+            background: #fef9ef;
+            border-radius: 2rem;
+            padding: 1.2rem;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .right-panel {
+            flex: 2;
+            min-width: 480px;
+            background: #fef9ef;
+            border-radius: 2rem;
+            padding: 1.2rem;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+        }
+
+        h2 {
+            margin: 0 0 0.5rem 0;
+            font-weight: 700;
+            color: #2c3e2f;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-left: 6px solid #e67e22;
+            padding-left: 1rem;
+        }
+
+        .sub {
+            color: #4a5b4c;
+            font-size: 0.85rem;
+            margin-bottom: 1rem;
+            padding-left: 1.2rem;
+        }
+
+        .board-preview {
+            background: #e9e3d5;
+            border-radius: 1.5rem;
+            padding: 1rem;
+            margin: 1rem 0;
+            text-align: center;
+        }
+
+        .board-grid {
+            display: inline-grid;
+            grid-template-columns: repeat(3, 70px);
+            grid-template-rows: repeat(3, 70px);
+            gap: 8px;
+            background: #cfc8b6;
+            padding: 12px;
+            border-radius: 28px;
+            cursor: pointer;
+        }
+
+        .tile {
+            background: #f7e9d7;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: bold;
+            color: #3b2a1f;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: 0.1s linear;
+        }
+
+        .tile.empty {
+            background: #c0b79f;
+            box-shadow: inset 0 0 0 2px #e9dbbd;
+            color: #8b7a62;
+        }
+
+        .algo-selector {
+            background: #fff3e0;
+            border-radius: 1.5rem;
+            padding: 0.8rem 1rem;
+            margin: 1.5rem 0;
+        }
+
+        .algo-options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .algo-options label {
+            background: #e9dfce;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+
+        input[type="radio"] {
+            accent-color: #e67e22;
+            width: 18px;
+            height: 18px;
+        }
+
+        button {
+            background: #2c5f2d;
+            border: none;
+            color: white;
+            font-weight: bold;
+            padding: 12px 24px;
+            border-radius: 40px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-top: 12px;
+            margin-right: 12px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+
+        button:hover {
+            background: #1e421f;
+            transform: scale(0.97);
+        }
+
+        .run-btn {
+            background: #e67e22;
+        }
+        .run-btn:hover {
+            background: #bf5e0a;
+        }
+
+        .random-btn {
+            background: #3a6b4b;
+        }
+        .random-btn:hover {
+            background: #2c553a;
+        }
+
+        .result-area {
+            background: #2c3e2f;
+            border-radius: 1.2rem;
+            padding: 0.8rem 1.2rem;
+            color: #f3eacb;
+            margin-top: 1rem;
+        }
+
+        .stats {
+            display: flex;
+            gap: 28px;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+
+        .stat-card {
+            background: #1f2e21;
+            border-radius: 1rem;
+            padding: 0.5rem 1rem;
+            text-align: center;
+            flex: 1;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #ffb347;
+        }
+
+        .solution-view {
+            background: #e7dfcf;
+            border-radius: 1.5rem;
+            padding: 0.8rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .path-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+
+        .path-steps {
+            max-height: 420px;
+            padding: 8px 4px;
+            display: flex;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 20px;
+            scroll-behavior: smooth;
+            flex: 1;
+        }
+
+        .step-card {
+            flex: 0 0 auto;
+            background: #fcf8ed;
+            border-radius: 1.2rem;
+            padding: 10px;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+            width: 150px;
+            text-align: center;
+        }
+
+        .step-index {
+            font-size: 0.75rem;
+            background: #c0b28a;
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 20px;
+            color: white;
+            margin-bottom: 8px;
+        }
+
+        .mini-board {
+            display: grid;
+            grid-template-columns: repeat(3, 38px);
+            grid-template-rows: repeat(3, 38px);
+            gap: 3px;
+            background: #cec19f;
+            padding: 5px;
+            border-radius: 12px;
+            margin: 5px 0;
+        }
+
+        .mini-tile {
+            background: #f5e7cf;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+        .mini-tile.empty {
+            background: #b5a77f;
+        }
+
+        .loading-msg {
+            text-align: center;
+            color: #8b6946;
+            padding: 2rem;
+            font-style: italic;
+        }
+
+        .solvable-badge {
+            display: inline-block;
+            margin-top: 8px;
+            font-size: 0.75rem;
+            padding: 2px 10px;
+            border-radius: 20px;
+        }
+        .solvable-yes {
+            background: #2c5f2d;
+            color: white;
+        }
+        .solvable-no {
+            background: #a14f3a;
+            color: white;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 1rem;
+            font-size: 0.7rem;
+            color: #d9cdb0;
+        }
+        @media (max-width: 780px) {
+            .board-grid { grid-template-columns: repeat(3, 55px); grid-template-rows: repeat(3, 55px); }
+            .mini-board { grid-template-columns: repeat(3, 32px); grid-template-rows: repeat(3, 32px); }
+            .step-card { width: 120px; }
+        }
+
+        .right-controls {
+            margin-top: 1rem;
+            background: transparent;
+        }
+        .button-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+<div class="puzzle-container">
+    <div class="main-dashboard">
+        <!-- Left Panel: Board and Algorithm Selection -->
+        <div class="left-panel">
+            <h2>8-Puzzle Solver</h2>
+            <div class="board-preview">
+                <div class="board-grid" id="initialBoardGrid"></div>
+                <div style="margin-top: 8px; font-size: 0.8rem;">Current Initial State</div>
+                <div id="solvableIndicator" class="solvable-badge solvable-yes" style="margin-top: 6px;">Solvable</div>
+            </div>
+
+            <div class="algo-selector">
+                <strong>Select Search Algorithm:</strong>
+                <div class="algo-options" id="algoGroup">
+                    <label><input type="radio" name="algo" value="BFS"> BFS (Breadth-First Search)</label>
+                    <label><input type="radio" name="algo" value="DFS"> DFS (Depth-First Search)</label>
+                    <label><input type="radio" name="algo" value="BestFS"> Best-First Search (Greedy)</label>
+                    <label><input type="radio" name="algo" value="BranchBound"> Branch-And-Bound (A* with Manhattan)</label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel: Solution Path + Controls + Results -->
+        <div class="right-panel">
+            <div class="solution-view">
+                <div class="path-header">
+                    <h3 style="margin:0;">Solution Path (Initial -> Goal)</h3>
+                    <span style="font-size:0.75rem; background:#d6c8ae; padding:4px 10px; border-radius:20px;">Each step board state</span>
+                </div>
+                <div id="pathVisualization" class="path-steps">
+                    <div class="loading-msg">Select an algorithm and click "Run Search"</div>
+                </div>
+            </div>
+
+            <div class="right-controls">
+                <div class="button-group">
+                    <button id="runBtn" class="run-btn">Run Search</button>
+                    <button id="randomBtn" class="random-btn">Random Initial State</button>
+                </div>
+
+                <div class="result-area" id="resultPanel">
+                    <div><strong>Search Result</strong></div>
+                    <div id="resultMsg">Not executed yet</div>
+                    <div class="stats" style="margin-top: 12px;">
+                        <div class="stat-card"><span>Time (ms)</span><div id="timeStat" class="stat-number">—</div></div>
+                        <div class="stat-card"><span>Nodes Expanded</span><div id="stepsStat" class="stat-number">—</div></div>
+                        <div class="stat-card"><span>Goal State</span><div id="goalStat" class="stat-number">?</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <footer>8-Puzzle Problem · Four Tree Search Algorithms</footer>
+</div>
+
+<script>
+    // ==================== 8-Puzzle Core ====================
+    const GOAL_STATE = [
+        [1, 2, 3],
+        [8, 0, 4],
+        [7, 6, 5]
+    ];
+
+    // Current initial state
+    let currentInitial = generateRandomSolvableState(70 + Math.floor(Math.random() * 60));
+    let selectedAlgo = "BFS";
+
+    // Serialize state to string key
+    function serialize(state) {
+        return state.flat().join(',');
+    }
+
+    // Find zero (empty tile) position
+    function findZero(state) {
+        for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < 3; j++) {
+                if (state[i][j] === 0) return [i, j];
+            }
+        }
+        return [-1, -1];
+    }
+
+    // Generate neighbor states by moving the empty tile
+    function getNeighbors(state) {
+        const [zr, zc] = findZero(state);
+        const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        const neighbors = [];
+        for (const [dr, dc] of dirs) {
+            const nr = zr + dr, nc = zc + dc;
+            if (nr >= 0 && nr < 3 && nc >= 0 && nc < 3) {
+                const newState = state.map(row => [...row]);
+                [newState[zr][zc], newState[nr][nc]] = [newState[nr][nc], newState[zr][zc]];
+                neighbors.push(newState);
+            }
+        }
+        return neighbors;
+    }
+
+    // Manhattan distance heuristic (for Best-First and Branch-and-Bound)
+    function manhattan(state) {
+        let dist = 0;
+        for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < 3; j++) {
+                const val = state[i][j];
+                if (val === 0) continue;
+                let targetRow, targetCol;
+                if (val === 1) { targetRow = 0; targetCol = 0; }
+                else if (val === 2) { targetRow = 0; targetCol = 1; }
+                else if (val === 3) { targetRow = 0; targetCol = 2; }
+                else if (val === 4) { targetRow = 1; targetCol = 2; }
+                else if (val === 5) { targetRow = 2; targetCol = 2; }
+                else if (val === 6) { targetRow = 2; targetCol = 1; }
+                else if (val === 7) { targetRow = 2; targetCol = 0; }
+                else if (val === 8) { targetRow = 1; targetCol = 0; }
+                else continue;
+                dist += Math.abs(i - targetRow) + Math.abs(j - targetCol);
+            }
+        }
+        return dist;
+    }
+
+    // Correct inversion count (ignoring zero)
+    function getInvCount(state) {
+        const flat = [];
+        for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < 3; j++) {
+                if (state[i][j] !== 0) {
+                    flat.push(state[i][j]);
+                }
+            }
+        }
+        let invCount = 0;
+        for (let i = 0; i < flat.length; i++) {
+            for (let j = i + 1; j < flat.length; j++) {
+                if (flat[i] > flat[j]) invCount++;
+            }
+        }
+        return invCount;
+    }
+
+    // Solvability rule for 3x3: (inversion count + zero row from bottom) % 2 == 0
+    function isSolvable(state) {
+        const invCount = getInvCount(state);
+        let zeroRowFromBottom = 0;
+        for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < 3; j++) {
+                if (state[i][j] === 0) {
+                    zeroRowFromBottom = 2 - i;
+                }
+            }
+        }
+        return (invCount + zeroRowFromBottom) % 2 === 0;
+    }
+
+    // Generate random solvable state by walking from goal state
+    function generateRandomSolvableState(moves = 80) {
+        let state = GOAL_STATE.map(row => [...row]);
+        for (let step = 0; step < moves; step++) {
+            const neighbors = getNeighbors(state);
+            if (neighbors.length > 0) {
+                const randomIndex = Math.floor(Math.random() * neighbors.length);
+                state = neighbors[randomIndex].map(row => [...row]);
+            }
+        }
+        return state;
+    }
+
+    // Update solvability indicator on UI
+    function updateSolvableIndicator() {
+        const solvable = isSolvable(currentInitial);
+        const indicator = document.getElementById("solvableIndicator");
+        if (solvable) {
+            indicator.className = "solvable-badge solvable-yes";
+            indicator.innerHTML = "Solvable (even parity)";
+        } else {
+            indicator.className = "solvable-badge solvable-no";
+            indicator.innerHTML = "Unsolvable (odd parity)";
+        }
+    }
+
+    // Random initial state handler
+    function setRandomInitial() {
+        const newState = generateRandomSolvableState(70 + Math.floor(Math.random() * 60));
+        currentInitial = newState.map(row => [...row]);
+        renderInitialBoard();
+        updateSolvableIndicator();
+        document.getElementById("pathVisualization").innerHTML = '<div class="loading-msg">Random state generated. Click "Run Search".</div>';
+        document.getElementById("resultMsg").innerHTML = "Random initial state (solvable)";
+        document.getElementById("timeStat").innerHTML = "—";
+        document.getElementById("stepsStat").innerHTML = "—";
+        document.getElementById("goalStat").innerHTML = "?";
+    }
+
+    // ==================== Search Algorithms ====================
+    function bfsSearch(start) {
+        const startKey = serialize(start);
+        if (startKey === serialize(GOAL_STATE)) return { path: [start], stepsExpanded: 0, timeMs: 0 };
+        const queue = [{ state: start, path: [start] }];
+        const visited = new Set();
+        visited.add(startKey);
+        let expansions = 0;
+        const startTime = performance.now();
+        while (queue.length > 0) {
+            const { state, path } = queue.shift();
+            expansions++;
+            const neighbors = getNeighbors(state);
+            for (const nb of neighbors) {
+                const key = serialize(nb);
+                if (visited.has(key)) continue;
+                const newPath = [...path, nb];
+                if (serialize(nb) === serialize(GOAL_STATE)) {
+                    const endTime = performance.now();
+                    return { path: newPath, stepsExpanded: expansions, timeMs: endTime - startTime };
+                }
+                visited.add(key);
+                queue.push({ state: nb, path: newPath });
+            }
+        }
+        const endTime = performance.now();
+        return { path: null, stepsExpanded: expansions, timeMs: endTime - startTime };
+    }
+
+    function dfsSearch(start, maxDepth = 50) {
+        const startKey = serialize(start);
+        if (startKey === serialize(GOAL_STATE)) return { path: [start], stepsExpanded: 0, timeMs: 0 };
+        let expansions = 0;
+        let foundPath = null;
+        const startTime = performance.now();
+        const visitedMap = new Map();
+        
+        function dfs(nodeState, path, depth) {
+            if (foundPath) return true;
+            const key = serialize(nodeState);
+            if (visitedMap.has(key) && visitedMap.get(key) <= depth) return false;
+            visitedMap.set(key, depth);
+            expansions++;
+            if (serialize(nodeState) === serialize(GOAL_STATE)) {
+                foundPath = [...path];
+                return true;
+            }
+            if (depth >= maxDepth) return false;
+            const neighbors = getNeighbors(nodeState);
+            for (const nb of neighbors) {
+                if (dfs(nb, [...path, nb], depth + 1)) return true;
+            }
+            return false;
+        }
+        dfs(start, [start], 0);
+        const endTime = performance.now();
+        if (foundPath) return { path: foundPath, stepsExpanded: expansions, timeMs: endTime - startTime };
+        return { path: null, stepsExpanded: expansions, timeMs: endTime - startTime };
+    }
+
+    function bestFirstSearch(start) {
+        const startKey = serialize(start);
+        if (startKey === serialize(GOAL_STATE)) return { path: [start], stepsExpanded: 0, timeMs: 0 };
+        const open = [{ state: start, path: [start], h: manhattan(start) }];
+        const visited = new Set();
+        visited.add(startKey);
+        let expansions = 0;
+        const startTime = performance.now();
+        while (open.length > 0) {
+            open.sort((a,b) => a.h - b.h);
+            const { state, path } = open.shift();
+            expansions++;
+            const neighbors = getNeighbors(state);
+            for (const nb of neighbors) {
+                const key = serialize(nb);
+                if (visited.has(key)) continue;
+                const newPath = [...path, nb];
+                if (serialize(nb) === serialize(GOAL_STATE)) {
+                    const endTime = performance.now();
+                    return { path: newPath, stepsExpanded: expansions, timeMs: endTime - startTime };
+                }
+                visited.add(key);
+                open.push({ state: nb, path: newPath, h: manhattan(nb) });
+            }
+        }
+        const endTime = performance.now();
+        return { path: null, stepsExpanded: expansions, timeMs: endTime - startTime };
+    }
+
+    function branchBoundSearch(start) {
+        const startKey = serialize(start);
+        if (startKey === serialize(GOAL_STATE)) return { path: [start], stepsExpanded: 0, timeMs: 0 };
+        let open = [{ state: start, path: [start], g: 0, h: manhattan(start), f: manhattan(start) }];
+        const visited = new Map();
+        visited.set(startKey, 0);
+        let expansions = 0;
+        let bestPath = null;
+        let bound = Infinity;
+        const startTime = performance.now();
+        
+        while (open.length > 0) {
+            open.sort((a,b) => a.f - b.f);
+            const current = open.shift();
+            expansions++;
+            if (current.f >= bound) continue;
+            if (serialize(current.state) === serialize(GOAL_STATE)) {
+                bound = current.g;
+                bestPath = current.path;
+                continue;
+            }
+            const neighbors = getNeighbors(current.state);
+            for (const nb of neighbors) {
+                const nbKey = serialize(nb);
+                const newG = current.g + 1;
+                const hVal = manhattan(nb);
+                const newF = newG + hVal;
+                if (newF >= bound) continue;
+                if (visited.has(nbKey) && visited.get(nbKey) <= newG) continue;
+                visited.set(nbKey, newG);
+                const newPath = [...current.path, nb];
+                open.push({ state: nb, path: newPath, g: newG, h: hVal, f: newF });
+            }
+        }
+        const endTime = performance.now();
+        if (bestPath) return { path: bestPath, stepsExpanded: expansions, timeMs: endTime - startTime };
+        return { path: null, stepsExpanded: expansions, timeMs: endTime - startTime };
+    }
+
+    // ==================== UI Rendering ====================
+    function renderInitialBoard() {
+        const container = document.getElementById("initialBoardGrid");
+        container.innerHTML = "";
+        for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < 3; j++) {
+                const val = currentInitial[i][j];
+                const div = document.createElement("div");
+                div.className = "tile" + (val === 0 ? " empty" : "");
+                div.textContent = val === 0 ? "" : val;
+                container.appendChild(div);
+            }
+        }
+    }
+
+    function displayPath(path) {
+        const container = document.getElementById("pathVisualization");
+        if (!path || path.length === 0) {
+            container.innerHTML = '<div class="loading-msg">No solution path found (unreachable or search limit).</div>';
+            return;
+        }
+        container.innerHTML = "";
+        path.forEach((state, idx) => {
+            const stepDiv = document.createElement("div");
+            stepDiv.className = "step-card";
+            const stepIdxSpan = document.createElement("div");
+            stepIdxSpan.className = "step-index";
+            stepIdxSpan.textContent = `Step ${idx}`;
+            const miniGrid = document.createElement("div");
+            miniGrid.className = "mini-board";
+            for (let i = 0; i < 3; i++) {
+                for (let j = 0; j < 3; j++) {
+                    const val = state[i][j];
+                    const tile = document.createElement("div");
+                    tile.className = "mini-tile" + (val === 0 ? " empty" : "");
+                    tile.textContent = val === 0 ? "" : val;
+                    miniGrid.appendChild(tile);
+                }
+            }
+            stepDiv.appendChild(stepIdxSpan);
+            stepDiv.appendChild(miniGrid);
+            container.appendChild(stepDiv);
+        });
+        container.scrollLeft = container.scrollWidth;
+    }
+
+    function runSearch() {
+        const algo = selectedAlgo;
+        const startState = currentInitial.map(row => [...row]);
+        
+        if (!isSolvable(startState)) {
+            document.getElementById("resultMsg").innerHTML = `<span style="color:#ffaa88;">Warning: Current state is unsolvable! Click "Random Initial State".</span>`;
+            document.getElementById("goalStat").innerHTML = "Unsolvable";
+            document.getElementById("pathVisualization").innerHTML = '<div class="loading-msg">Unsolvable state. Please generate a random state.</div>';
+            return;
+        }
+        
+        let result = null;
+        try {
+            if (algo === "BFS") result = bfsSearch(startState);
+            else if (algo === "DFS") result = dfsSearch(startState, 50);
+            else if (algo === "BestFS") result = bestFirstSearch(startState);
+            else if (algo === "BranchBound") result = branchBoundSearch(startState);
+            else result = { path: null, stepsExpanded: 0, timeMs: 0 };
+        } catch (e) {
+            console.error(e);
+            document.getElementById("resultMsg").innerHTML = `<span style="color:#ffaa88;">Search error: ${e.message}</span>`;
+            return;
+        }
+
+        const found = result.path !== null;
+        const stepsExp = result.stepsExpanded;
+        const timeVal = result.timeMs.toFixed(2);
+        document.getElementById("timeStat").innerHTML = `${timeVal} ms`;
+        document.getElementById("stepsStat").innerHTML = stepsExp;
+        document.getElementById("goalStat").innerHTML = found ? "Found" : "Not Found";
+        document.getElementById("resultMsg").innerHTML = found ? 
+            `<span style="color:#a3e4a3;">Solution found! Path length: ${result.path.length-1} steps</span>` : 
+            `<span style="color:#ffb347;">Goal node not reached (DFS depth limit / algorithm incomplete).</span>`;
+
+        if (found) {
+            displayPath(result.path);
+        } else {
+            document.getElementById("pathVisualization").innerHTML = '<div class="loading-msg">No solution path to display.</div>';
+        }
+    }
+
+    // Initialization
+    function initUI() {
+        renderInitialBoard();
+        updateSolvableIndicator();
+        
+        const radioBtns = document.querySelectorAll('input[name="algo"]');
+        radioBtns.forEach(btn => {
+            if (btn.value === "BFS") btn.checked = true;
+            btn.addEventListener('change', (e) => {
+                if (e.target.checked) selectedAlgo = e.target.value;
+            });
+        });
+        
+        document.getElementById("runBtn").addEventListener("click", () => runSearch());
+        document.getElementById("randomBtn").addEventListener("click", () => setRandomInitial());
+        selectedAlgo = "BFS";
+    }
+
+    initUI();
+</script>
+</body>
+</html>
